@@ -7,6 +7,7 @@ Handles username/password verification and JWT token creation.
 from datetime import timedelta
 
 from fastapi import Depends
+from fastapi.concurrency import run_in_threadpool
 from typing import Annotated
 
 from gatekeeper.core.auth import create_access_token, TokenData
@@ -21,7 +22,7 @@ class AuthService:
     def __init__(self, store: InMemoryStore) -> None:
         self._store = store
 
-    def authenticate(self, username: str, password: str) -> tuple[str, TokenData] | None:
+    async def authenticate(self, username: str, password: str) -> tuple[str, TokenData] | None:
         """
         Authenticate a user with username and password.
 
@@ -33,7 +34,12 @@ class AuthService:
             Tuple of (access_token, TokenData) if successful, None otherwise.
         """
         user = self._store.get_user_by_username(username)
-        if user and verify_password(password, user["password_hash"]):
+        password_valid = False
+        if user:
+            password_valid = await run_in_threadpool(
+                verify_password, password, user["password_hash"]
+            )
+        if user and password_valid:
             token_data = TokenData(user_id=user["id"], role=user["role"].value)
             access_token = create_access_token(
                 data={"sub": user["id"], "role": user["role"].value},
@@ -42,7 +48,7 @@ class AuthService:
             return access_token, token_data
         return None
 
-    def get_user_by_id(self, user_id: str):
+    async def get_user_by_id(self, user_id: str):
         """Get user by ID."""
         return self._store.get_user_by_id(user_id)
 

@@ -16,7 +16,7 @@ class HealthResponse(BaseModel):
 
 
 @router.get("/health", response_model=HealthResponse, status_code=status.HTTP_200_OK)
-def health_check() -> HealthResponse:
+async def health_check() -> HealthResponse:
     """
     Check service health status.
 

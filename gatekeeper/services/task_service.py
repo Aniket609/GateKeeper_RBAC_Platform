@@ -42,7 +42,7 @@ class TaskService:
         except Exception as e:
             self._store.update_task(task_id, TaskStatus.FAILED, error=str(e))
 
-    def create_task(self, name: str, created_by: str) -> TaskDict:
+    async def create_task(self, name: str, created_by: str) -> TaskDict:
         """
         Create a new task with pending status.
 
@@ -57,7 +57,7 @@ class TaskService:
         task["created_at"] = time.time()
         return task
 
-    def get_task(self, task_id: str) -> Optional[TaskDict]:
+    async def get_task(self, task_id: str) -> Optional[TaskDict]:
         """Get task by ID."""
         return self._store.get_task(task_id)
 

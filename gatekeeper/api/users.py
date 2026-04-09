@@ -8,13 +8,15 @@ from fastapi import APIRouter, HTTPException, status
 
 from gatekeeper.core.dependencies import AdminDep, AdminManagerDep
 from gatekeeper.schemas.user import UserCreate, UserResponse
-from gatekeeper.services.user_service import user_service
+from gatekeeper.services.user_service import UserServiceDep
 
 router = APIRouter(prefix="/users", tags=["users"])
 
 
 @router.post("/", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
-def create_user(user_data: UserCreate, _: AdminDep) -> UserResponse:
+async def create_user(
+    user_data: UserCreate, _: AdminDep, user_service: UserServiceDep
+) -> UserResponse:
     """
     Create a new user.
 
@@ -30,14 +32,14 @@ def create_user(user_data: UserCreate, _: AdminDep) -> UserResponse:
         HTTPException: If username already exists.
     """
     try:
-        user = user_service.create_user(user_data)
+        user = await user_service.create_user(user_data)
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     return UserResponse(id=user["id"], username=user["username"], role=user["role"], email=user.get("email"))
 
 
 @router.get("/", response_model=list[UserResponse], status_code=status.HTTP_200_OK)
-def list_users(_: AdminManagerDep) -> list[UserResponse]:
+async def list_users(_: AdminManagerDep, user_service: UserServiceDep) -> list[UserResponse]:
     """
     List all users.
 
@@ -46,7 +48,7 @@ def list_users(_: AdminManagerDep) -> list[UserResponse]:
     Returns:
         List of UserResponse objects.
     """
-    users = user_service.list_users()
+    users = await user_service.list_users()
     return [
         UserResponse(id=u["id"], username=u["username"], role=u["role"], email=u.get("email"))
         for u in users

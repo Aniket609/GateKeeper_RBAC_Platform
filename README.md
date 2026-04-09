@@ -6,7 +6,7 @@ FastAPI-based backend service implementing JWT authentication, Role-Based Access
 
 - **JWT Authentication** - Secure token-based auth
 - **RBAC** - Four roles: admin, manager, operator, viewer
-- **Background Tasks** - Async task execution without blocking
+- **Background Tasks** - In-process async task execution without blocking the request/response cycle
 
 ## Setup
 
@@ -161,15 +161,21 @@ All users have password: `password123`
 | **operator** | View tasks |
 | **viewer** | View tasks |
 
+## Implementation Notes
+
+- The service uses an in-memory store so the assignment can be run and evaluated quickly without external infrastructure.
+- Background work is implemented with FastAPI `BackgroundTasks`, which satisfies the assignment requirement for asynchronous execution and task-status polling.
+- Routes use dependency injection for authorization and service access to keep API, business, and storage concerns separated.
+
 ## Architecture
 
-```
+```text
 gatekeeper/
 ├── api/          # Route definitions
 ├── core/         # Auth, config, dependencies
 ├── db/           # In-memory storage
-├── models/       # Data structures
-├── schemas/      # Pydantic models
+├── models/       # Internal data structures
+├── schemas/      # Pydantic request/response models
 ├── services/     # Business logic
 └── main.py       # App entrypoint
 ```

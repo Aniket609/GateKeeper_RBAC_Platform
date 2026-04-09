@@ -8,13 +8,18 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException, status
 
 from gatekeeper.core.dependencies import AuthenticatedDep, ManagerDep
 from gatekeeper.schemas.task import TaskCreate, TaskResponse
-from gatekeeper.services.task_service import task_service
+from gatekeeper.services.task_service import TaskServiceDep
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
 
 
 @router.post("/execute", response_model=TaskResponse, status_code=status.HTTP_202_ACCEPTED)
-def execute_task(task_data: TaskCreate, background_tasks: BackgroundTasks, current_user: ManagerDep) -> TaskResponse:
+async def execute_task(
+    task_data: TaskCreate,
+    background_tasks: BackgroundTasks,
+    current_user: ManagerDep,
+    task_service: TaskServiceDep,
+) -> TaskResponse:
     """
     Execute a background task asynchronously.
 
@@ -28,13 +33,15 @@ def execute_task(task_data: TaskCreate, background_tasks: BackgroundTasks, curre
     Returns:
         TaskResponse with task details including task ID.
     """
-    task = task_service.create_task(task_data.name, current_user.user_id)
+    task = await task_service.create_task(task_data.name, current_user.user_id)
     background_tasks.add_task(task_service.execute_task, task["id"])
     return TaskResponse(**task)
 
 
 @router.get("/{task_id}", response_model=TaskResponse, status_code=status.HTTP_200_OK)
-def get_task(task_id: str, _: AuthenticatedDep) -> TaskResponse:
+async def get_task(
+    task_id: str, _: AuthenticatedDep, task_service: TaskServiceDep
+) -> TaskResponse:
     """
     Get task status and result by ID.
 
@@ -49,7 +56,7 @@ def get_task(task_id: str, _: AuthenticatedDep) -> TaskResponse:
     Raises:
         HTTPException: If task is not found.
     """
-    task = task_service.get_task(task_id)
+    task = await task_service.get_task(task_id)
     if not task:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Task not found")
     return TaskResponse(**task)

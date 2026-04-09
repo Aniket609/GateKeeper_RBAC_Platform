@@ -7,6 +7,7 @@ Handles user creation, retrieval, and listing.
 from typing import Optional, Annotated
 
 from fastapi import Depends
+from fastapi.concurrency import run_in_threadpool
 
 from gatekeeper.core.password import hash_password
 from gatekeeper.db.store import InMemoryStore, get_store
@@ -20,7 +21,7 @@ class UserService:
     def __init__(self, store: InMemoryStore) -> None:
         self._store = store
 
-    def create_user(self, user_data: UserCreate) -> UserDict:
+    async def create_user(self, user_data: UserCreate) -> UserDict:
         """
         Create a new user with hashed password.
 
@@ -36,18 +37,19 @@ class UserService:
         existing = self._store.get_user_by_username(user_data.username)
         if existing:
             raise ValueError("Username already exists")
+        password_hash = await run_in_threadpool(hash_password, user_data.password)
         return self._store.create_user(
             username=user_data.username,
-            password_hash=hash_password(user_data.password),
+            password_hash=password_hash,
             role=user_data.role,
             email=user_data.email,
         )
 
-    def get_user(self, user_id: str) -> Optional[UserDict]:
+    async def get_user(self, user_id: str) -> Optional[UserDict]:
         """Get user by ID."""
         return self._store.get_user_by_id(user_id)
 
-    def list_users(self) -> list[UserDict]:
+    async def list_users(self) -> list[UserDict]:
         """List all users."""
         return self._store.list_users()
 

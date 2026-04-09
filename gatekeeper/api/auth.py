@@ -7,13 +7,13 @@ Provides JWT-based login functionality.
 from fastapi import APIRouter, HTTPException, status
 
 from gatekeeper.schemas.auth import LoginRequest, LoginResponse
-from gatekeeper.services.auth_service import auth_service
+from gatekeeper.services.auth_service import AuthServiceDep
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
 @router.post("/login", response_model=LoginResponse, status_code=status.HTTP_200_OK)
-def login(request: LoginRequest) -> LoginResponse:
+async def login(request: LoginRequest, auth_service: AuthServiceDep) -> LoginResponse:
     """
     Authenticate user and return JWT access token.
 
@@ -26,7 +26,7 @@ def login(request: LoginRequest) -> LoginResponse:
     Raises:
         HTTPException: If credentials are invalid.
     """
-    result = auth_service.authenticate(request.username, request.password)
+    result = await auth_service.authenticate(request.username, request.password)
     if not result:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

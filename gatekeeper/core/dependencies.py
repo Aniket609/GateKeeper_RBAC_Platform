@@ -16,7 +16,7 @@ security = HTTPBearer()
 RequiredRoles = Annotated[Sequence[str], "Required roles for access"]
 
 
-def get_current_user(
+async def get_current_user(
     credentials: Annotated[HTTPAuthorizationCredentials, Depends(security)]
 ) -> TokenData:
     """
@@ -47,7 +47,7 @@ def require_roles(roles: RequiredRoles):
     Returns:
         A dependency function that validates role membership.
     """
-    def role_checker(current_user: UserDep) -> TokenData:
+    async def role_checker(current_user: UserDep) -> TokenData:
         if current_user.role not in roles:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
